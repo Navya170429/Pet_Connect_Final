@@ -1,0 +1,130 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Add New Product - Pet Connect{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Add New Product</h1>
+    <a href="{{ url_for('admin.products') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Products
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Product Information</h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('admin.add_product') }}" method="POST" enctype="multipart/form-data">
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="product_name" class="form-label">Product Name</label>
+                            <input type="text" class="form-control" id="product_name" name="product_name" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="category_id" class="form-label">Category</label>
+                            <select class="form-select" id="category_id" name="category_id" required>
+                                <option value="">Select Category</option>
+                                {% for category in categories %}
+                                <option value="{{ category.CategoryID }}">{{ category.CategoryName }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="price" class="form-label">Price ($)</label>
+                            <input type="number" class="form-control" id="price" name="price" min="0" step="0.01" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="stock" class="form-label">Initial Stock</label>
+                            <input type="number" class="form-control" id="stock" name="stock" min="0" step="1" value="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="4" required></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="product_image" class="form-label">Product Image</label>
+                        <input type="file" class="form-control" id="product_image" name="product_image" accept="image/*">
+                        <div class="form-text">Recommended size: 500x500 pixels. If no image is uploaded, a placeholder will be used.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Product Attributes (Optional)</label>
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="row mb-2">
+                                    <div class="col-md-4">
+                                        <label for="weight" class="form-label">Weight (kg)</label>
+                                        <input type="number" class="form-control" id="weight" name="weight" min="0" step="0.01">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="dimensions" class="form-label">Dimensions (cm)</label>
+                                        <input type="text" class="form-control" id="dimensions" name="dimensions" placeholder="L x W x H">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="color" class="form-label">Color</label>
+                                        <input type="text" class="form-control" id="color" name="color">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Add Product
+                        </button>
+                        <button type="reset" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset Form
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Preview image before upload
+    document.addEventListener('DOMContentLoaded', function() {
+        const imageInput = document.getElementById('product_image');
+        
+        if (imageInput) {
+            imageInput.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    
+                    // Create image preview element if it doesn't exist
+                    let previewContainer = document.getElementById('image-preview-container');
+                    if (!previewContainer) {
+                        previewContainer = document.createElement('div');
+                        previewContainer.id = 'image-preview-container';
+                        previewContainer.className = 'mt-2 text-center';
+                        this.parentNode.appendChild(previewContainer);
+                    }
+                    
+                    reader.onload = function(e) {
+                        previewContainer.innerHTML = `
+                            <p>Preview:</p>
+                            <img src="${e.target.result}" alt="Preview" style="max-width: 100%; max-height: 200px;" class="img-thumbnail">
+                        `;
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

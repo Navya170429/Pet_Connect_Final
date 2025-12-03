@@ -1,0 +1,337 @@
+{% extends 'admin_base.html' %}
+{% block title %}Admin Dashboard - Pet Connect{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Admin Dashboard</h1>
+    <span class="text-muted">Welcome back, {{ session.user_name }}</span>
+</div>
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Total Pets</h6>
+                        <h2 class="mb-0">{{ pet_count }}</h2>
+                    </div>
+                    <i class="bi bi-clipboard-heart fs-1"></i>
+                </div>
+                <a href="{{ url_for('admin.pets') }}" class="text-white text-decoration-none small">
+                    Manage Pets <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+<div class="col-md-3 mb-3">
+    <div class="card bg-success text-white">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-title">Total Products</h6>
+                    <h2 class="mb-0">{{ product_count }}</h2>
+                </div>
+                <i class="bi bi-box-seam fs-1"></i>
+            </div>
+            <a href="{{ url_for('admin.products') }}" class="text-white text-decoration-none small">
+                Manage Products <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="col-md-3 mb-3">
+    <div class="card bg-info text-white">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-title">Customers</h6>
+                    <h2 class="mb-0">{{ user_count }}</h2>
+                </div>
+                <i class="bi bi-people fs-1"></i>
+            </div>
+            <a href="{{ url_for('admin.users') }}" class="text-white text-decoration-none small">
+                Manage Users <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="col-md-3 mb-3">
+    <div class="card bg-warning text-dark">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <form id="monthFilterForm" action="{{ url_for('admin.dashboard') }}" method="GET" class="mb-1">
+                        <div class="input-group input-group-sm">
+                            <select name="month" id="monthSelect" class="form-select form-select-sm">
+                                {% for month in months %}
+                                <option value="{{ month.number }}" {% if month.number == selected_month %}selected{% endif %}>{{ month.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="year" id="yearSelect" class="form-select form-select-sm" style="min-width: 80px; width: auto;">
+                                {% for year in years %}
+                                <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-dark">
+                                <i class="bi bi-filter"></i>
+                            </button>
+                        </div>
+                    </form>
+                    <h6 class="card-title">Monthly Orders</h6>
+                    <h2 class="mb-0">{{ order_count }}</h2>
+                </div>
+                <i class="bi bi-cart-check fs-1"></i>
+            </div>
+            <a href="{{ url_for('admin.orders') }}" class="text-dark text-decoration-none small">
+                Manage Orders <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+</div>
+<div class="row">
+    <!-- Recent Orders -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent Orders</h5>
+                <a href="{{ url_for('admin.orders') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if recent_orders %}
+                                {% for order in recent_orders %}
+                                    <tr>
+                                        <td>#{{ order.OrderID }}</td>
+                                        <td>{{ order.FirstName }} {{ order.LastName }}</td>
+                                        <td>${{ order.TotalAmount }}</td>
+                                        <td>
+                                            <span class="badge {% if order.OrderStatus == 'Delivered' %}bg-success{% elif order.OrderStatus == 'Cancelled' %}bg-danger{% elif order.OrderStatus == 'Shipped' %}bg-info{% else %}bg-warning{% endif %}">
+                                                {{ order.OrderStatus }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('admin.order_detail', order_id=order.OrderID) }}" class="btn btn-sm btn-primary">
+                                                <i class="bi bi-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-3">No recent orders</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+<!-- Low Stock Products -->
+<div class="col-md-6">
+    <div class="card mb-4">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Low Stock Products</h5>
+            <a href="{{ url_for('admin.products') }}" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if low_stock_products %}
+                            {% for product in low_stock_products %}
+                                <tr>
+                                    <td>{{ product.ProductName }}</td>
+                                    <td>{{ product.CategoryName }}</td>
+                                    <td>${{ product.Price }}</td>
+                                    <td>
+                                        <span class="badge {% if product.Stock < 5 %}bg-danger{% else %}bg-warning{% endif %}">
+                                            {{ product.Stock }} left
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('admin.edit_product', product_id=product.ProductID) }}" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-3">No low stock products</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+<!-- Recent Activity -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">System Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Order Status ({{ months[selected_month-1].name }} {{ selected_year }})</h6>
+                        <div class="progress mb-4" style="height: 25px;">
+                            <div class="progress-bar bg-success" style="width: {% if order_count > 0 %}{{ (delivered_count / order_count * 100)|round }}{% else %}0{% endif %}%">
+                                Delivered ({{ delivered_count }})
+                            </div>
+                            <div class="progress-bar bg-info" style="width: {% if order_count > 0 %}{{ (shipped_count / order_count * 100)|round }}{% else %}0{% endif %}%">
+                                Shipped ({{ shipped_count }})
+                            </div>
+                            <div class="progress-bar bg-warning" style="width: {% if order_count > 0 %}{{ (pending_count / order_count * 100)|round }}{% else %}0{% endif %}%">
+                                Pending ({{ pending_count }})
+                            </div>
+                            <div class="progress-bar bg-danger" style="width: {% if order_count > 0 %}{{ (cancelled_count / order_count * 100)|round }}{% else %}0{% endif %}%">
+                                Cancelled ({{ cancelled_count }})
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Product Categories</h6>
+                        <div class="progress mb-4" style="height: 25px;">
+                            {% for category in categories %}
+                            <div class="progress-bar" style="width: {{ (category.count / product_count * 100) if product_count > 0 else 0 }}%; background-color: {{ category.color }}">
+                                {{ category.name }} ({{ category.count }})
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Error Alert Modal -->
+<div class="modal fade" id="dateErrorModal" tabindex="-1" aria-labelledby="dateErrorModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="dateErrorModalLabel">Invalid Date Selection</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>You cannot select a future date. Please select a current or past month/year.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const monthSelect = document.getElementById('monthSelect');
+        const yearSelect = document.getElementById('yearSelect');
+        const monthFilterForm = document.getElementById('monthFilterForm');
+        const dateErrorModal = new bootstrap.Modal(document.getElementById('dateErrorModal'));
+        
+        // Get current date for comparison
+        const currentDate = new Date();
+        const currentMonth = currentDate.getMonth() + 1; // JavaScript months are 0-indexed
+        const currentYear = currentDate.getFullYear();
+        
+        function isFutureDate(selectedMonth, selectedYear) {
+            if (selectedYear > currentYear) {
+                return true;
+            }
+            if (selectedYear === currentYear && selectedMonth > currentMonth) {
+                return true;
+            }
+            return false;
+        }
+        
+        function validateDateSelection() {
+            const selectedMonth = parseInt(monthSelect.value);
+            const selectedYear = parseInt(yearSelect.value);
+            
+            if (isFutureDate(selectedMonth, selectedYear)) {
+                // Show error modal
+                dateErrorModal.show();
+                
+                // Reset to current month/year or most recent valid selection
+                if (isFutureDate({{ selected_month }}, {{ selected_year }})) {
+                    // If current selection is also invalid, set to current month/year
+                    monthSelect.value = currentMonth;
+                    yearSelect.value = currentYear;
+                } else {
+                    // Revert to previous valid selection
+                    monthSelect.value = {{ selected_month }};
+                    yearSelect.value = {{ selected_year }};
+                }
+                
+                return false;
+            }
+            return true;
+        }
+        
+        if (monthSelect && yearSelect) {
+            // Validate the form on submit
+            monthFilterForm.addEventListener('submit', function(e) {
+                if (!validateDateSelection()) {
+                    e.preventDefault();
+                }
+            });
+            
+            // Also validate when selection changes and auto-submit if valid
+            monthSelect.addEventListener('change', function() {
+                if (validateDateSelection()) {
+                    monthFilterForm.submit();
+                }
+            });
+            
+            yearSelect.addEventListener('change', function() {
+                if (validateDateSelection()) {
+                    monthFilterForm.submit();
+                }
+            });
+            
+            // Check initial selection (in case URL parameters set a future date)
+            const initialMonth = parseInt(monthSelect.value);
+            const initialYear = parseInt(yearSelect.value);
+            
+            if (isFutureDate(initialMonth, initialYear)) {
+                // If current selection is invalid, set to current month/year
+                monthSelect.value = currentMonth;
+                yearSelect.value = currentYear;
+                // Submit the form with valid values
+                monthFilterForm.submit();
+            }
+        }
+    });
+</script>
+{% endblock %}

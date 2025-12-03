@@ -1,0 +1,254 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Manage Pets - Pet Connect{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Manage Pets</h1>
+    <a href="{{ url_for('admin.add_pet') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Add New Pet
+    </a>
+</div>
+
+<!-- Removed the duplicate alert-container div since we're using toasts from admin_base.html -->
+
+<div class="card">
+    <div class="card-header bg-light">
+        <div class="row align-items-center">
+            <div class="col-md-7">
+                <h5 class="mb-0">All Pets</h5>
+            </div>
+            <div class="col-md-5">
+                <div class="input-group">
+                    <input type="text" class="form-control" id="petSearch" placeholder="Search by name...">
+                    <button class="btn btn-outline-secondary" type="button">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="pets-table">
+                <thead>
+                    <tr>
+                        <th>Pet ID</th>
+                        <th>Image</th>
+                        <th>Pet Name</th>
+                        <th>Breed</th>
+                        <th>Age</th>
+                        <th>Price</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if pets %}
+                        {% for pet in pets %}
+                            <tr data-pet-id="{{ pet.PetID }}" id="pet-row-{{ pet.PetID }}">
+                                <td>#{{ pet.PetID }}</td>
+                                <td>
+                                    <img src="{{ url_for('static', filename='images/pets/' + pet.BreedID|string + '.png') }}" alt="{{ pet.PetName }}" width="50" height="50" class="rounded">
+                                </td>
+                                <td>{{ pet.PetName }}</td>
+                                <td>{{ pet.BreedName }}</td>
+                                <td>{{ pet.Age }} years</td>
+                                <td>${{ pet.Price }}</td>
+                                <td>
+                                    <div class="btn-group action-buttons" id="actions-{{ pet.PetID }}">
+                                        <a href="{{ url_for('admin.edit_pet', pet_id=pet.PetID) }}" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-danger delete-pet-btn" data-pet-id="{{ pet.PetID }}" data-pet-name="{{ pet.PetName }}">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Inline Delete Confirmation (initially hidden) -->
+                                    <div class="delete-confirmation d-none" id="delete-confirm-{{ pet.PetID }}">
+                                        <p class="text-danger mb-2">Delete <strong>{{ pet.PetName }}</strong>?</p>
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-sm btn-danger confirm-delete-btn" data-pet-id="{{ pet.PetID }}">
+                                                Yes, Delete
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-secondary cancel-delete-btn" data-pet-id="{{ pet.PetID }}">
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-3">No pets found</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <span class="text-muted">Showing <span id="pets-counter">{{ pets|length }}</span> pets</span>
+            </div>
+            <div class="col-md-6">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-end mb-0">
+                        <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
+                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item"><a class="page-link" href="#">Next</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Pets page script loaded');
+    
+    // Get references to the filter elements
+    const searchInput = document.getElementById('petSearch');
+    const petCounter = document.getElementById('pets-counter');
+    const allRows = document.querySelectorAll('#pets-table tbody tr');
+    
+    // Apply filters function
+    function applyFilters() {
+        const searchText = searchInput.value.toLowerCase().trim();
+        
+        let visibleCount = 0;
+        
+        allRows.forEach(row => {
+            // Skip "no pets found" row
+            if (row.cells.length <= 1) return;
+            
+            // Only use search text filter now
+            const matchesSearch = !searchText || row.textContent.toLowerCase().includes(searchText);
+            
+            // Show/hide based on search condition
+            row.style.display = matchesSearch ? '' : 'none';
+            
+            if (matchesSearch) visibleCount++;
+        });
+        
+        // Update counter
+        if (petCounter) petCounter.textContent = visibleCount;
+    }
+    
+    // Add search event listener
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+    }
+    
+    // Initial application of filters
+    applyFilters();
+    
+    // Delete Pet functionality
+    const petsTable = document.getElementById('pets-table');
+    if (petsTable) {
+        petsTable.addEventListener('click', function(e) {
+            // Delete button clicked
+            const deleteBtn = e.target.closest('.delete-pet-btn');
+            if (deleteBtn) {
+                const petId = deleteBtn.getAttribute('data-pet-id');
+                
+                // Hide action buttons, show confirmation
+                document.getElementById(`actions-${petId}`).classList.add('d-none');
+                document.getElementById(`delete-confirm-${petId}`).classList.remove('d-none');
+            }
+            
+            // Cancel delete
+            const cancelBtn = e.target.closest('.cancel-delete-btn');
+            if (cancelBtn) {
+                const petId = cancelBtn.getAttribute('data-pet-id');
+                
+                // Show action buttons, hide confirmation
+                document.getElementById(`actions-${petId}`).classList.remove('d-none');
+                document.getElementById(`delete-confirm-${petId}`).classList.add('d-none');
+            }
+            
+            // Confirm delete
+            const confirmBtn = e.target.closest('.confirm-delete-btn');
+            if (confirmBtn) {
+                const petId = confirmBtn.getAttribute('data-pet-id');
+                const row = document.getElementById(`pet-row-${petId}`);
+                
+                // Show loading state
+                confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Deleting...';
+                confirmBtn.disabled = true;
+                
+                // Send AJAX request to delete
+                fetch(`/admin/pets/delete_ajax/${petId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    }
+                })
+                .then(response => response.json())
+                .then((data) => {
+                    if (data.success) {
+                        // Success - remove row with animation
+                        row.style.transition = 'opacity 0.5s';
+                        row.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            row.remove();
+                            // Update counter
+                            if (petCounter) {
+                                const visibleCount = document.querySelectorAll('#pets-table tbody tr:not([style*="display: none"]):not([style*="opacity: 0"])').length;
+                                petCounter.textContent = visibleCount;
+                            }
+                            
+                            // Show success message using toast
+                            if (window.showToast) {
+                                window.showToast('success', data.message);
+                            }
+                        }, 500);
+                    } else {
+                        // Show error message using toast
+                        if (window.showToast) {
+                            window.showToast('error', data.message);
+                        }
+                        
+                        // Restore buttons
+                        document.getElementById(`actions-${petId}`).classList.remove('d-none');
+                        document.getElementById(`delete-confirm-${petId}`).classList.add('d-none');
+                        confirmBtn.innerHTML = 'Yes, Delete';
+                        confirmBtn.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    
+                    // Show action buttons, hide confirmation
+                    document.getElementById(`actions-${petId}`).classList.remove('d-none');
+                    document.getElementById(`delete-confirm-${petId}`).classList.add('d-none');
+                    
+                    // Show error message using toast
+                    if (window.showToast) {
+                        window.showToast('error', 'Error deleting pet: Network error');
+                    }
+                });
+            }
+        });
+    }
+    
+    // Auto-remove server flashes cleanly after 4 seconds
+    setTimeout(function() {
+        const flashes = document.querySelectorAll('.alert');
+        flashes.forEach(flash => {
+            flash.style.transition = 'opacity 0.3s';
+            flash.style.opacity = '0';
+            setTimeout(() => flash.remove(), 300);
+        });
+    }, 4000);
+});
+</script>
+{% endblock %}

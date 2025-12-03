@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Confirmation - Pet Connect{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card text-center border-success mb-4">
+        <div class="card-header bg-success text-white">
+            <h3 class="mb-0">Order Confirmed!</h3>
+        </div>
+        <div class="card-body py-5">
+            <div class="mb-4">
+                <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+            </div>
+            <h4 class="card-title mb-3">Thank you for your order!</h4>
+            <p class="card-text mb-4">Your order #{{ order.OrderID }} has been placed successfully.</p>
+            <p class="mb-0">We're processing your order now and you'll receive a confirmation soon.</p>
+            <p>Expected delivery date: {{ order.DeliveryDate.strftime('%B %d, %Y') }}</p>
+            
+            <div class="alert alert-info mt-4">
+                <p class="mb-0">Payment Status: <strong>{{ order.PaymentStatus }}</strong></p>
+                <p class="mb-0">Order Status: <strong>{{ order.OrderStatus }}</strong></p>
+                <p class="mb-0">Total Amount: <strong>${{ order.TotalAmount }}</strong></p>
+            </div>
+        </div>
+        <div class="card-footer">
+            <div class="d-flex justify-content-center">
+                <a href="{{ url_for('user.order_detail', order_id=order.OrderID) }}" class="btn btn-primary me-2">
+                    <i class="bi bi-eye"></i> View Order Details
+                </a>
+                <a href="{{ url_for('user.orders') }}" class="btn btn-outline-primary me-2">
+                    <i class="bi bi-list-ul"></i> My Orders
+                </a>
+                <a href="{{ url_for('product.list') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-shop"></i> Continue Shopping
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Order Progress</h5>
+        </div>
+        <div class="card-body">
+            <div class="progress-tracker">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="progress-step completed">
+                            <div class="step-icon">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </div>
+                            <div class="step-label mt-2">Order Placed</div>
+                            <div class="step-date small text-muted">{{ order.OrderedDate.strftime('%b %d, %Y') }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="progress-step {% if order.OrderStatus in ['Processing', 'Shipped', 'Delivered'] %}completed{% endif %}">
+                            <div class="step-icon">
+                                {% if order.OrderStatus in ['Processing', 'Shipped', 'Delivered'] %}
+                                <i class="bi bi-check-circle-fill"></i>
+                                {% else %}
+                                <i class="bi bi-circle"></i>
+                                {% endif %}
+                            </div>
+                            <div class="step-label mt-2">Processing</div>
+                            <div class="step-date small text-muted">{% if order.OrderStatus in ['Processing', 'Shipped', 'Delivered'] %}In Progress{% else %}Pending{% endif %}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="progress-step {% if order.OrderStatus in ['Shipped', 'Delivered'] %}completed{% endif %}">
+                            <div class="step-icon">
+                                {% if order.OrderStatus in ['Shipped', 'Delivered'] %}
+                                <i class="bi bi-check-circle-fill"></i>
+                                {% else %}
+                                <i class="bi bi-circle"></i>
+                                {% endif %}
+                            </div>
+                            <div class="step-label mt-2">Shipped</div>
+                            <div class="step-date small text-muted">{% if order.OrderStatus in ['Shipped', 'Delivered'] %}Shipped{% else %}Pending{% endif %}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="progress-step {% if order.OrderStatus == 'Delivered' %}completed{% endif %}">
+                            <div class="step-icon">
+                                {% if order.OrderStatus == 'Delivered' %}
+                                <i class="bi bi-check-circle-fill"></i>
+                                {% else %}
+                                <i class="bi bi-circle"></i>
+                                {% endif %}
+                            </div>
+                            <div class="step-label mt-2">Delivered</div>
+                            <div class="step-date small text-muted">{% if order.OrderStatus == 'Delivered' %}Delivered{% else %}Expected {{ order.DeliveryDate.strftime('%b %d') }}{% endif %}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .progress-tracker {
+        padding: 20px 0;
+    }
+    
+    .progress-step {
+        position: relative;
+    }
+    
+    .progress-step:not(:last-child):after {
+        content: '';
+        position: absolute;
+        top: 25px;
+        left: 50%;
+        width: 100%;
+        height: 2px;
+        background-color: #ddd;
+        z-index: 1;
+    }
+    
+    .progress-step.completed:not(:last-child):after {
+        background-color: #28a745;
+    }
+    
+    .step-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background-color: #f8f9fa;
+        border: 2px solid #ddd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+        position: relative;
+        z-index: 2;
+    }
+    
+    .progress-step.completed .step-icon {
+        background-color: #d4edda;
+        border-color: #28a745;
+        color: #28a745;
+    }
+    
+    .step-icon i {
+        font-size: 1.5rem;
+    }
+    
+    .progress-step.completed .step-label {
+        font-weight: bold;
+        color: #28a745;
+    }
+</style>
+{% endblock %}

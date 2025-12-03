@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout - Pet Connect{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Checkout</h1>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Shipping Information</h5>
+            </div>
+            <div class="card-body">
+                <form id="checkout-form" method="POST" action="{{ url_for('cart.checkout') }}">
+                    {% if user_addresses %}
+                        <div class="mb-3">
+                            <label class="form-label">Select a saved address</label>
+                            {% for address in user_addresses %}
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" name="address_id" id="address-{{ address.AddressID }}" value="{{ address.AddressID }}" {% if address.CurrentYesOrNo %}checked{% endif %}>
+                                    <label class="form-check-label" for="address-{{ address.AddressID }}">
+                                        {% if address.CurrentYesOrNo %}<span class="badge bg-primary mb-1">Default</span>{% endif %}
+                                        <div>{{ address.Street1 }}{% if address.Street2 %}, {{ address.Street2 }}{% endif %}</div>
+                                        <div>{{ address.City }}, {{ address.State }} {{ address.Zip }}</div>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="address_id" id="new-address" value="new">
+                                <label class="form-check-label" for="new-address">
+                                    Use a new address
+                                </label>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div id="new-address-form" {% if user_addresses %}style="display: none;"{% endif %}>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="street1" class="form-label">Street Address</label>
+                                <input type="text" class="form-control" id="street1" name="street1">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="street2" class="form-label">Apartment, Suite, etc. (optional)</label>
+                                <input type="text" class="form-control" id="street2" name="street2">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-5 mb-3">
+                                <label for="city" class="form-label">City</label>
+                                <input type="text" class="form-control" id="city" name="city">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="state" class="form-label">State</label>
+                                <input type="text" class="form-control" id="state" name="state">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="zip" class="form-label">Zip Code</label>
+                                <input type="text" class="form-control" id="zip" name="zip">
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="save_address" name="save_address" value="on">
+                            <label class="form-check-label" for="save_address">
+                                Save this address for future orders
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">Payment Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Payment Method</label>
+                                {% for method in ['Credit Card', 'Debit Card'] %}
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="{{ method|lower|replace(' ', '-') }}" value="{{ method }}" {% if loop.first %}checked{% endif %}>
+                                    <label class="form-check-label" for="{{ method|lower|replace(' ', '-') }}">{{ method }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <div id="card-details">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="card_number" class="form-label">Card Number</label>
+                                        <input type="text" class="form-control" id="card_number" name="card_number" pattern="[0-9\s]{13,19}" maxlength="19" oninput="this.value = this.value.replace(/[^0-9\s]/g, '')" required>
+                                        <div class="invalid-feedback">Please enter a valid card number.</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="card_name" class="form-label">Name on Card</label>
+                                        <input type="text" class="form-control" id="card_name" name="card_name" required>
+                                        <div class="invalid-feedback">Please enter the name on your card.</div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="card_expiry" class="form-label">Expiration Date</label>
+                                        <input type="text" class="form-control" id="card_expiry" name="card_expiry" placeholder="MM/YY" maxlength="5" required>
+                                        <div class="invalid-feedback" id="expiry-feedback">Please enter a valid expiration date.</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="card_cvv" class="form-label">CVV</label>
+                                        <input type="text" class="form-control" id="card_cvv" name="card_cvv" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+                                        <div class="invalid-feedback">Please enter your card's security code.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="total_amount" value="{{ total }}">
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg" id="place-order-btn">Place Order</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Order Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6>Items ({{ cart_items|length }})</h6>
+                    <ul class="list-group list-group-flush">
+                        {% for item in cart_items %}
+                            <li class="list-group-item d-flex justify-content-between align-items-start px-0">
+                                <div>
+                                    <div class="fw-bold">{{ item.name }}</div>
+                                    <small class="text-muted">Qty: {{ item.quantity }}</small>
+                                </div>
+                                <span>${{ item.total }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Subtotal:</span>
+                    <span>${{ total }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Tax:</span>
+                    <span>${{ tax_amount }}</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between fw-bold">
+                    <span>Total:</span>
+                    <span>${{ grand_total }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkoutForm = document.getElementById('checkout-form');
+        const addressRadios = document.querySelectorAll('input[name="address_id"]');
+        const newAddressForm = document.getElementById('new-address-form');
+        const cardExpiryInput = document.getElementById('card_expiry');
+        const placeOrderBtn = document.getElementById('place-order-btn');
+        
+        // Address selection handling
+        if (addressRadios.length > 0 && newAddressForm) {
+            addressRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    newAddressForm.style.display = (this.value === 'new') ? 'block' : 'none';
+                });
+            });
+        }
+        
+        // Card expiry date formatting and validation
+        if (cardExpiryInput) {
+            cardExpiryInput.addEventListener('input', function(e) {
+                let value = e.target.value;
+                
+                // Remove all non-digits
+                value = value.replace(/[^\d]/g, '');
+                
+                // Add slash after month
+                if (value.length > 2) {
+                    value = value.slice(0, 2) + '/' + value.slice(2);
+                }
+                
+                // Update input value
+                e.target.value = value;
+            });
+        }
+        
+        // Form validation
+        checkoutForm.addEventListener('submit', function(e) {
+            let isValid = true;
+            
+            // Validate card expiry date
+            if (cardExpiryInput) {
+                const expiryValue = cardExpiryInput.value;
+                const expiryFeedback = document.getElementById('expiry-feedback');
+                
+                // Check format
+                if (!/^\d{2}\/\d{2}$/.test(expiryValue)) {
+                    cardExpiryInput.classList.add('is-invalid');
+                    expiryFeedback.textContent = 'Please enter a valid date in MM/YY format';
+                    isValid = false;
+                } else {
+                    // Check if date is in the future
+                    const [month, year] = expiryValue.split('/');
+                    const expiryDate = new Date(2000 + parseInt(year), parseInt(month) - 1, 1);
+                    const today = new Date();
+                    
+                    // Set both dates to the first of the month for accurate comparison
+                    expiryDate.setDate(1);
+                    const compareDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                    
+                    if (expiryDate < compareDate) {
+                        cardExpiryInput.classList.add('is-invalid');
+                        expiryFeedback.textContent = 'Invalid card expiration date';
+                        isValid = false;
+                    } else {
+                        cardExpiryInput.classList.remove('is-invalid');
+                    }
+                }
+            }
+            
+            // Validate other fields as needed
+            
+            if (!isValid) {
+                e.preventDefault();
+                // Scroll to first error
+                const firstInvalid = document.querySelector('.is-invalid');
+                if (firstInvalid) {
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

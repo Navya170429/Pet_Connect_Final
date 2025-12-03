@@ -1,0 +1,195 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Manage Orders - Pet Connect{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Manage Orders</h1>
+</div>
+
+<div class="card">
+    <div class="card-header bg-light">
+        <div class="row align-items-center">
+            <div class="col-md-4">
+                <h5 class="mb-0">All Orders</h5>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="statusFilter">
+                    <option value="">Filter by status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Processing">Processing</option>
+                    <option value="Shipped">Shipped</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="Returned">Returned</option>
+                    <option value="On Hold">On Hold</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <div class="input-group">
+                    <input type="text" class="form-control" id="orderSearch" placeholder="Search by order ID, customer name...">
+                    <button class="btn btn-outline-secondary" type="button">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Total Amount</th>
+                        <th>Order Status</th>
+                        <th>Payment Status</th>
+                        <th>Delivery Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if orders %}
+                        {% for order in orders %}
+                            <tr>
+                                <td>#{{ order.OrderID }}</td>
+                                <td>{{ order.FirstName }} {{ order.LastName }}</td>
+                                <td>{{ order.OrderedDate.strftime('%b %d, %Y') }}</td>
+                                <td>${{ order.TotalAmount }}</td>
+                                <td>
+                                    <span class="badge {% if order.OrderStatus == 'Delivered' %}bg-success
+                                                      {% elif order.OrderStatus == 'Cancelled' %}bg-danger
+                                                      {% elif order.OrderStatus == 'Shipped' %}bg-info
+                                                      {% elif order.OrderStatus == 'Processing' %}bg-primary
+                                                      {% elif order.OrderStatus == 'Returned' %}bg-secondary
+                                                      {% elif order.OrderStatus == 'On Hold' %}bg-dark
+                                                      {% else %}bg-warning{% endif %}">
+                                        {{ order.OrderStatus }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if order.PaymentStatus == 'Successful' %}bg-success
+                                                      {% elif order.PaymentStatus == 'Failed' %}bg-danger
+                                                      {% elif order.PaymentStatus == 'Refunded' %}bg-info
+                                                      {% else %}bg-warning{% endif %}">
+                                        {{ order.PaymentStatus }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if order.DeliveryStatus == 'Delivered' %}bg-success
+                                                      {% elif order.DeliveryStatus == 'Out for Delivery' %}bg-info
+                                                      {% elif order.DeliveryStatus == 'In Transit' %}bg-primary
+                                                      {% elif order.DeliveryStatus == 'Cancelled' %}bg-danger
+                                                      {% elif order.DeliveryStatus == 'Returned' %}bg-secondary
+                                                      {% elif order.DeliveryStatus == 'Delayed' %}bg-dark
+                                                      {% else %}bg-warning{% endif %}">
+                                        {{ order.DeliveryStatus }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('admin.order_detail', order_id=order.OrderID) }}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-3">No orders found</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <span class="text-muted">Showing <span id="orders-counter">{{ orders|length }}</span> orders</span>
+            </div>
+            <div class="col-md-6">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-end mb-0">
+                        <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
+                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item"><a class="page-link" href="#">Next</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Search functionality
+        const searchInput = document.getElementById('orderSearch');
+        const ordersCounter = document.getElementById('orders-counter');
+        const rows = document.querySelectorAll('tbody tr');
+        
+        function applyFilters() {
+            const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+            const selectedStatus = statusFilter ? statusFilter.value.toLowerCase() : '';
+            
+            let visibleCount = 0;
+            
+            rows.forEach(row => {
+                // Skip the "no orders found" row
+                if (row.cells.length <= 1) return;
+                
+                const text = row.textContent.toLowerCase();
+                const orderStatusEl = row.querySelector('td:nth-child(5) .badge');
+                let orderStatus = '';
+                
+                if (orderStatusEl) {
+                    orderStatus = orderStatusEl.textContent.trim().toLowerCase();
+                }
+                
+                const matchesSearch = !searchTerm || text.includes(searchTerm);
+                const matchesStatus = !selectedStatus || orderStatus === selectedStatus;
+                
+                const shouldShow = matchesSearch && matchesStatus;
+                row.style.display = shouldShow ? '' : 'none';
+                
+                if (shouldShow) visibleCount++;
+            });
+            
+            // Update counter
+            if (ordersCounter) {
+                ordersCounter.textContent = visibleCount;
+            }
+        }
+        
+        if (searchInput) {
+            searchInput.addEventListener('input', applyFilters);
+        }
+        
+        // Status filter
+        const statusFilter = document.getElementById('statusFilter');
+        if (statusFilter) {
+            statusFilter.addEventListener('change', applyFilters);
+        }
+        
+        // Initial filter application
+        applyFilters();
+        
+        // Check for URL parameters for toast notifications
+        const urlParams = new URLSearchParams(window.location.search);
+        const status = urlParams.get('status');
+        const message = urlParams.get('message');
+        
+        if (status && message && window.showToast) {
+            window.showToast(status, decodeURIComponent(message));
+            
+            // Clean URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    });
+</script>
+{% endblock %}

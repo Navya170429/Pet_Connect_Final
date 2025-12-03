@@ -1,0 +1,427 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Manage Products - Pet Connect{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Manage Products</h1>
+    <a href="{{ url_for('admin.add_product') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Add New Product
+    </a>
+</div>
+
+<!-- Removed the duplicate server-flashes div since it's already in admin_base.html -->
+
+<div class="card">
+    <div class="card-header bg-light">
+        <div class="row align-items-center">
+            <div class="col-md-4">
+                <h5 class="mb-0">All Products</h5>
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" id="stockFilter">
+                    <option value="">Filter by stock</option>
+                    <option value="low">Low stock (< 10)</option>
+                    <option value="out">Out of stock</option>
+                    <option value="available">In stock</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <input type="text" class="form-control" id="productSearch" placeholder="Search products...">
+                    <button class="btn btn-outline-secondary" type="button">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="products-table">
+                <thead>
+                    <tr>
+                        <th>Product ID</th>
+                        <th>Image</th>
+                        <th>Product Name</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if products %}
+                        {% for product in products %}
+                            <tr data-product-id="{{ product.ProductID }}" id="product-row-{{ product.ProductID }}">
+                                <td>#{{ product.ProductID }}</td>
+                                <td>
+                                    <img src="{{ url_for('static', filename='images/products/' + product.ProductID|string + '.png') }}" alt="{{ product.ProductName }}" width="50" height="50" class="rounded">
+                                </td>
+                                <td>{{ product.ProductName }}</td>
+                                <td>{{ product.CategoryName }}</td>
+                                <td>${{ product.Price }}</td>
+                                <td>
+                                    <span class="badge {% if product.Stock == 0 %}bg-danger{% elif product.Stock < 10 %}bg-warning{% else %}bg-success{% endif %}" id="product-{{ product.ProductID }}-stock">
+                                        {{ product.Stock }} {% if product.Stock == 0 %}Out of Stock{% elif product.Stock < 10 %}Low Stock{% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group action-buttons" id="actions-{{ product.ProductID }}">
+                                        <a href="{{ url_for('admin.edit_product', product_id=product.ProductID) }}" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-primary stock-update-btn" data-product-id="{{ product.ProductID }}">
+                                            <i class="bi bi-arrow-repeat"></i> Stock
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-danger delete-product-btn" data-product-id="{{ product.ProductID }}" data-product-name="{{ product.ProductName }}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Inline Delete Confirmation (initially hidden) -->
+                                    <div class="delete-confirmation d-none" id="delete-confirm-{{ product.ProductID }}">
+                                        <p class="text-danger mb-2">Delete <strong>{{ product.ProductName }}</strong>?</p>
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-sm btn-danger confirm-delete-btn" data-product-id="{{ product.ProductID }}">
+                                                Yes, Delete
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-secondary cancel-delete-btn" data-product-id="{{ product.ProductID }}">
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-3">No products found</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <span class="text-muted">Showing <span id="products-counter">{{ products|length }}</span> products</span>
+            </div>
+            <div class="col-md-6">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-end mb-0">
+                        <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
+                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item"><a class="page-link" href="#">Next</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Products script loaded');
+    
+    // Get references to the elements
+    const stockFilter = document.getElementById('stockFilter');
+    const searchInput = document.getElementById('productSearch');
+    const productCounter = document.getElementById('products-counter');
+    const allRows = document.querySelectorAll('#products-table tbody tr');
+    
+    // Apply filters function
+    function applyFilters() {
+        const selectedStock = stockFilter ? stockFilter.value : '';
+        const searchText = searchInput ? searchInput.value.toLowerCase().trim() : '';
+        
+        let visibleCount = 0;
+        
+        allRows.forEach(row => {
+            // Skip "no products found" row
+            if (row.cells.length <= 1) return;
+            
+            const stockCell = row.querySelector('td:nth-child(6)');
+            const stockBadge = stockCell ? stockCell.querySelector('.badge') : null;
+            const stockText = stockBadge ? stockBadge.textContent.trim().toLowerCase() : '';
+            
+            // Stock filter logic
+            let matchesStock = true;
+            if (selectedStock) {
+                if (selectedStock === 'low') {
+                    matchesStock = stockText.includes('low stock');
+                } else if (selectedStock === 'out') {
+                    matchesStock = stockText.includes('out of stock');
+                } else if (selectedStock === 'available') {
+                    matchesStock = !stockText.includes('out of stock');
+                }
+            }
+            
+            const matchesSearch = !searchText || row.textContent.toLowerCase().includes(searchText);
+            
+            // Show/hide based on all conditions
+            const shouldShow = matchesStock && matchesSearch;
+            row.style.display = shouldShow ? '' : 'none';
+            
+            if (shouldShow) visibleCount++;
+        });
+        
+        // Update counter
+        if (productCounter) productCounter.textContent = visibleCount;
+    }
+    
+    // Add event listeners for filters
+    if (stockFilter) {
+        stockFilter.addEventListener('change', function() {
+            applyFilters();
+        });
+    }
+    
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            applyFilters();
+        });
+    }
+    
+    // Stock update inline editing
+    const productsTable = document.getElementById('products-table');
+    if (productsTable) {
+        productsTable.addEventListener('click', function(e) {
+            // Check if stock update button was clicked
+            const stockBtn = e.target.closest('.stock-update-btn');
+            if (stockBtn) {
+                e.preventDefault();
+                
+                const row = stockBtn.closest('tr');
+                const productID = row.getAttribute('data-product-id');
+                const stockCell = row.querySelector('td:nth-child(6)');
+                const stockBadge = stockCell.querySelector('.badge');
+                const currentStock = parseInt(stockBadge.textContent);
+                
+                // Create inline stock editor
+                const originalContent = stockCell.innerHTML;
+                
+                stockCell.innerHTML = `
+                    <div class="input-group input-group-sm">
+                        <input type="number" class="form-control form-control-sm inline-stock-input" 
+                              value="${currentStock}" min="0" step="1">
+                        <button class="btn btn-sm btn-success save-stock-btn">
+                            <i class="bi bi-check"></i>
+                        </button>
+                        <button class="btn btn-sm btn-secondary cancel-stock-btn">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                `;
+                
+                // Focus the input
+                const input = stockCell.querySelector('input');
+                input.focus();
+                input.select();
+                
+                // Cancel button
+                const cancelBtn = stockCell.querySelector('.cancel-stock-btn');
+                cancelBtn.addEventListener('click', function() {
+                    stockCell.innerHTML = originalContent;
+                });
+                
+                // Save button
+                const saveBtn = stockCell.querySelector('.save-stock-btn');
+                saveBtn.addEventListener('click', function() {
+                    const newStock = input.value;
+                    // Validate stock value
+                    if (newStock < 0) {
+                        // Use showToast instead of showAlert
+                        if (window.showToast) {
+                            window.showToast('error', 'Stock cannot be less than zero');
+                        }
+                        input.value = 0;
+                        input.focus();
+                        return;
+                    }
+                    updateProductStock(productID, newStock, stockCell, originalContent);
+                });
+                
+                // Handle Enter key and validation
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        const newStock = this.value;
+                        // Validate stock value
+                        if (newStock < 0) {
+                            // Use showToast instead of showAlert
+                            if (window.showToast) {
+                                window.showToast('error', 'Stock cannot be less than zero');
+                            }
+                            this.value = 0;
+                            this.focus();
+                            return;
+                        }
+                        updateProductStock(productID, newStock, stockCell, originalContent);
+                    }
+                });
+                
+                // Prevent negative values
+                input.addEventListener('input', function() {
+                    if (this.value < 0) {
+                        this.value = 0;
+                    }
+                });
+            }
+            
+            // Delete Product functionality
+            const deleteBtn = e.target.closest('.delete-product-btn');
+            if (deleteBtn) {
+                const productId = deleteBtn.getAttribute('data-product-id');
+                
+                // Hide action buttons, show confirmation
+                document.getElementById(`actions-${productId}`).classList.add('d-none');
+                document.getElementById(`delete-confirm-${productId}`).classList.remove('d-none');
+            }
+            
+            // Cancel delete
+            const cancelDeleteBtn = e.target.closest('.cancel-delete-btn');
+            if (cancelDeleteBtn) {
+                const productId = cancelDeleteBtn.getAttribute('data-product-id');
+                
+                // Show action buttons, hide confirmation
+                document.getElementById(`actions-${productId}`).classList.remove('d-none');
+                document.getElementById(`delete-confirm-${productId}`).classList.add('d-none');
+            }
+            
+            // Confirm delete
+            const confirmDeleteBtn = e.target.closest('.confirm-delete-btn');
+            if (confirmDeleteBtn) {
+                const productId = confirmDeleteBtn.getAttribute('data-product-id');
+                const row = document.getElementById(`product-row-${productId}`);
+                
+                // Show loading state
+                confirmDeleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Deleting...';
+                confirmDeleteBtn.disabled = true;
+                
+                // Send AJAX request to delete
+                fetch(`/admin/products/delete_ajax/${productId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    }
+                })
+                .then(response => response.json())
+                .then((data) => {
+                    if (data.success) {
+                        // Success - remove row with animation
+                        row.style.transition = 'opacity 0.5s';
+                        row.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            row.remove();
+                            // Update counter
+                            applyFilters();
+                            
+                            // Show success message using toast
+                            if (window.showToast) {
+                                window.showToast('success', data.message);
+                            }
+                        }, 500);
+                    } else {
+                        // Show error message using toast
+                        if (window.showToast) {
+                            window.showToast('error', data.message);
+                        }
+                        
+                        // Restore buttons
+                        document.getElementById(`actions-${productId}`).classList.remove('d-none');
+                        document.getElementById(`delete-confirm-${productId}`).classList.add('d-none');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    
+                    // Show action buttons, hide confirmation
+                    document.getElementById(`actions-${productId}`).classList.remove('d-none');
+                    document.getElementById(`delete-confirm-${productId}`).classList.add('d-none');
+                    
+                    // Show error message using toast
+                    if (window.showToast) {
+                        window.showToast('error', 'Error deleting product: Network error');
+                    }
+                });
+            }
+        });
+    }
+    
+    function updateProductStock(productId, stock, cell, originalContent) {
+        // Show loading state
+        cell.innerHTML = `<div class="text-center"><div class="spinner-border spinner-border-sm text-primary" role="status"></div> Updating...</div>`;
+        
+        // Send AJAX request
+        fetch(`/admin/products/update-stock/${productId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `stock=${stock}`
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.text();
+        })
+        .then(() => {
+            // Update the cell with new badge
+            let badgeClass = 'badge ';
+            let stockText = stock;
+            
+            if (stock == 0) {
+                badgeClass += 'bg-danger';
+                stockText += ' Out of Stock';
+            } else if (stock < 10) {
+                badgeClass += 'bg-warning';
+                stockText += ' Low Stock';
+            } else {
+                badgeClass += 'bg-success';
+            }
+            
+            cell.innerHTML = `<span class="${badgeClass}" id="product-${productId}-stock">${stockText}</span>`;
+            
+            // Show success message using toast
+            if (window.showToast) {
+                window.showToast('success', 'Product stock updated successfully');
+            }
+            
+            // Reapply filters to update counts
+            applyFilters();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            // Restore original content if there's an error
+            cell.innerHTML = originalContent;
+            // Show error message using toast
+            if (window.showToast) {
+                window.showToast('error', 'Error updating product stock: ' + error.message);
+            }
+        });
+    }
+    
+    // Initial application of filters
+    applyFilters();
+
+    // Remove the showAlert function since we're using toasts now
+    
+    // Auto-remove server flashes cleanly after 4 seconds
+    setTimeout(function() {
+        const flashes = document.querySelectorAll('.alert');
+        flashes.forEach(flash => {
+            flash.style.transition = 'opacity 0.3s';
+            flash.style.opacity = '0';
+            setTimeout(() => flash.remove(), 300);
+        });
+    }, 4000);
+});
+</script>
+{% endblock %}

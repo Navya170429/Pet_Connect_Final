@@ -1,0 +1,113 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Edit Pet - {{ pet.PetName }} - Pet Connect{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Edit Pet: {{ pet.PetName }}</h1>
+    <a href="{{ url_for('admin.pets') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Pets
+    </a>
+</div>
+
+<!-- Display error_message if provided directly from the route -->
+{% if error_message %}
+<div class="alert alert-danger alert-dismissible fade show">
+    {{ error_message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Current Image</h5>
+            </div>
+            <div class="card-body text-center">
+                <img src="{{ url_for('static', filename='images/pets/' + pet.BreedID|string + '.png') }}" alt="{{ pet.PetName }}" class="img-fluid rounded" style="max-height: 250px;">
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Pet Information</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th>Pet ID:</th>
+                        <td>#{{ pet.PetID }}</td>
+                    </tr>
+                    <tr>
+                        <th>Added on:</th>
+                        <td>{{ pet.CreatedDateTime|default('N/A', true) }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Edit Pet Information</h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('admin.edit_pet', pet_id=pet.PetID) }}" method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="pet_name" class="form-label">Pet Name</label>
+                            <input type="text" class="form-control" id="pet_name" name="pet_name" value="{{ pet.PetName }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="breed_id" class="form-label">Breed</label>
+                            <select class="form-select" id="breed_id" name="breed_id" required>
+                                {% for breed in breeds %}
+                                <option value="{{ breed.BreedID }}" {% if breed.BreedID == pet.BreedID %}selected{% endif %}>{{ breed.BreedName }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="age" class="form-label">Age (years)</label>
+                            <input type="number" class="form-control" id="age" name="age" min="0" step="0.1" value="{{ pet.Age }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="price" class="form-label">Price ($)</label>
+                            <input type="number" class="form-control" id="price" name="price" min="0" step="0.01" value="{{ pet.Price }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Save Changes
+                        </button>
+                        <a href="{{ url_for('admin.pets') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Auto-remove server flashes cleanly after 4 seconds
+        setTimeout(function() {
+            const flashes = document.querySelectorAll('.alert');
+            flashes.forEach(flash => {
+                flash.style.transition = 'opacity 0.3s';
+                flash.style.opacity = '0';
+                setTimeout(() => flash.remove(), 300);
+            });
+        }, 4000);
+    });
+</script>
+{% endblock %}

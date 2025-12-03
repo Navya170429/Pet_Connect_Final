@@ -1,0 +1,226 @@
+<!-- templates/auth/register.html -->
+{% extends 'base.html' %}
+
+{% block title %}Register - Pet Connect{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">Create an Account</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="first_name" class="form-label">First Name</label>
+                            <input type="text" class="form-control" id="first_name" name="first_name" placeholder="Enter your first name" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="last_name" class="form-label">Last Name</label>
+                            <input type="text" class="form-control" id="last_name" name="last_name" placeholder="Enter your last name" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="example@email.com" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" placeholder="1234567890" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password" name="password" placeholder="Create a strong password" required>
+                                <button class="btn btn-outline-secondary toggle-password" type="button" data-target="password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="password-requirements mt-2 small">
+                                <p class="mb-1 text-muted">Password must contain:</p>
+                                <ul class="ps-3 mb-0">
+                                    <li id="length-check" class="text-danger">At least 8 characters</li>
+                                    <li id="uppercase-check" class="text-danger">At least one uppercase letter</li>
+                                    <li id="lowercase-check" class="text-danger">At least one lowercase letter</li>
+                                    <li id="number-check" class="text-danger">At least one number</li>
+                                    <li id="special-check" class="text-danger">At least one special character</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="confirm_password" class="form-label">Confirm Password</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
+                                <button class="btn btn-outline-secondary toggle-password" type="button" data-target="confirm_password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div id="password-match-message" class="mt-2 small"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="terms" name="terms" required>
+                        <label class="form-check-label" for="terms">I agree to the Terms and Conditions</label>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary" id="register-btn">Register</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center">
+                <p class="mb-0">Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle password visibility
+    const toggleButtons = document.querySelectorAll('.toggle-password');
+    toggleButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const targetId = this.getAttribute('data-target');
+            const passwordField = document.getElementById(targetId);
+            const icon = this.querySelector('i');
+            
+            if (passwordField.type === 'password') {
+                passwordField.type = 'text';
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            } else {
+                passwordField.type = 'password';
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            }
+        });
+    });
+    
+    // Password validation
+    const passwordField = document.getElementById('password');
+    const confirmPasswordField = document.getElementById('confirm_password');
+    const registerButton = document.getElementById('register-btn');
+    const registerForm = document.getElementById('registerForm');
+    
+    // Password requirement checks
+    const lengthCheck = document.getElementById('length-check');
+    const uppercaseCheck = document.getElementById('uppercase-check');
+    const lowercaseCheck = document.getElementById('lowercase-check');
+    const numberCheck = document.getElementById('number-check');
+    const specialCheck = document.getElementById('special-check');
+    const passwordMatchMessage = document.getElementById('password-match-message');
+    
+    // Password validation function
+    function validatePassword() {
+        const password = passwordField.value;
+        let isValid = true;
+        
+        // Length check
+        if (password.length >= 8) {
+            lengthCheck.classList.remove('text-danger');
+            lengthCheck.classList.add('text-success');
+        } else {
+            lengthCheck.classList.remove('text-success');
+            lengthCheck.classList.add('text-danger');
+            isValid = false;
+        }
+        
+        // Uppercase check
+        if (/[A-Z]/.test(password)) {
+            uppercaseCheck.classList.remove('text-danger');
+            uppercaseCheck.classList.add('text-success');
+        } else {
+            uppercaseCheck.classList.remove('text-success');
+            uppercaseCheck.classList.add('text-danger');
+            isValid = false;
+        }
+        
+        // Lowercase check
+        if (/[a-z]/.test(password)) {
+            lowercaseCheck.classList.remove('text-danger');
+            lowercaseCheck.classList.add('text-success');
+        } else {
+            lowercaseCheck.classList.remove('text-success');
+            lowercaseCheck.classList.add('text-danger');
+            isValid = false;
+        }
+        
+        // Number check
+        if (/[0-9]/.test(password)) {
+            numberCheck.classList.remove('text-danger');
+            numberCheck.classList.add('text-success');
+        } else {
+            numberCheck.classList.remove('text-success');
+            numberCheck.classList.add('text-danger');
+            isValid = false;
+        }
+        
+        // Special character check
+        if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+            specialCheck.classList.remove('text-danger');
+            specialCheck.classList.add('text-success');
+        } else {
+            specialCheck.classList.remove('text-success');
+            specialCheck.classList.add('text-danger');
+            isValid = false;
+        }
+        
+        return isValid;
+    }
+    
+    // Check if passwords match
+    function checkPasswordsMatch() {
+        const password = passwordField.value;
+        const confirmPassword = confirmPasswordField.value;
+        
+        if (confirmPassword === '') {
+            passwordMatchMessage.innerHTML = '';
+            passwordMatchMessage.className = 'mt-2 small';
+            return false;
+        } else if (password === confirmPassword) {
+            passwordMatchMessage.innerHTML = 'Passwords match';
+            passwordMatchMessage.className = 'mt-2 small text-success';
+            return true;
+        } else {
+            passwordMatchMessage.innerHTML = 'Passwords do not match';
+            passwordMatchMessage.className = 'mt-2 small text-danger';
+            return false;
+        }
+    }
+    
+    // Form submission validation
+    registerForm.addEventListener('submit', function(e) {
+        const isPasswordValid = validatePassword();
+        const doPasswordsMatch = checkPasswordsMatch();
+        
+        if (!isPasswordValid || !doPasswordsMatch) {
+            e.preventDefault();
+            
+            if (!isPasswordValid) {
+                alert('Please ensure your password meets all the requirements.');
+            } else if (!doPasswordsMatch) {
+                alert('Please ensure your passwords match.');
+            }
+        }
+    });
+    
+    // Live validation
+    passwordField.addEventListener('input', validatePassword);
+    passwordField.addEventListener('input', checkPasswordsMatch);
+    confirmPasswordField.addEventListener('input', checkPasswordsMatch);
+});
+</script>
+{% endblock %}

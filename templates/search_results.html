@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% block title %}Search Results for "{{ query }}" - Pet Connect{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Search Results for "{{ query }}"</h1>
+    <span class="text-muted">{{ total_results }} results found</span>
+</div>
+
+{% if total_results == 0 %}
+<div class="alert alert-info">
+    <h4 class="alert-heading">No results found</h4>
+    <p>We couldn't find any pets or products matching your search for "{{ query }}".</p>
+    <hr>
+    <p class="mb-0">Try using different keywords or browse our <a href="{{ url_for('pet.list') }}">pets</a> and <a href="{{ url_for('product.list') }}">products</a> sections.</p>
+</div>
+{% else %}
+
+<!-- Tabs for switching between pets and products -->
+<ul class="nav nav-tabs mb-4" id="searchTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button" role="tab">
+            All Results ({{ total_results }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="pets-tab" data-bs-toggle="tab" data-bs-target="#pets" type="button" role="tab">
+            Pets ({{ pets|length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="products-tab" data-bs-toggle="tab" data-bs-target="#products" type="button" role="tab">
+            Products ({{ products|length }})
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="searchTabContent">
+    <!-- All Results Tab -->
+    <div class="tab-pane fade show active" id="all" role="tabpanel">
+        {% if pets %}
+        <h2 class="mb-3">Pets</h2>
+        <div class="row">
+            {% for pet in pets %}
+                <div class="col-md-3 mb-4">
+                    <div class="card h-100">
+                        <img src="{{ url_for('static', filename='images/pets/' + pet.image) }}" class="card-img-top" alt="{{ pet.PetName }}">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ pet.PetName }}</h5>
+                            <p class="card-text">{{ pet.BreedName }} - {{ pet.Age }} years old</p>
+                            <p class="card-text text-primary fw-bold">${{ pet.Price }}</p>
+                        </div>
+                        <div class="card-footer bg-white border-top-0">
+                            <a href="{{ url_for('pet.detail', pet_id=pet.PetID) }}" class="btn btn-outline-primary w-100">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        {% if products %}
+        <h2 class="mb-3 mt-4">Products</h2>
+        <div class="row">
+            {% for product in products %}
+                <div class="col-md-3 mb-4">
+                    <div class="card h-100">
+                        <img src="{{ url_for('static', filename='images/products/' + product.image) }}" class="card-img-top" alt="{{ product.ProductName }}">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ product.ProductName }}</h5>
+                            <p class="card-text">{{ product.CategoryName }}</p>
+                            <p class="card-text text-primary fw-bold">${{ product.Price }}</p>
+                        </div>
+                        <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                            <a href="{{ url_for('product.detail', product_id=product.ProductID) }}" class="btn btn-outline-primary">View</a>
+                            <button class="btn btn-primary" onclick="addToCart({{ product.ProductID }}, 'product')">
+                                <i class="bi bi-cart-plus"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Pets Tab -->
+    <div class="tab-pane fade" id="pets" role="tabpanel">
+        {% if pets %}
+        <div class="row">
+            {% for pet in pets %}
+                <div class="col-md-3 mb-4">
+                    <div class="card h-100">
+                        <img src="{{ url_for('static', filename='images/pets/' + pet.image) }}" class="card-img-top" alt="{{ pet.PetName }}">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ pet.PetName }}</h5>
+                            <p class="card-text">{{ pet.BreedName }} - {{ pet.Age }} years old</p>
+                            <p class="card-text text-primary fw-bold">${{ pet.Price }}</p>
+                        </div>
+                        <div class="card-footer bg-white border-top-0">
+                            <a href="{{ url_for('pet.detail', pet_id=pet.PetID) }}" class="btn btn-outline-primary w-100">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <p>No pets found matching "{{ query }}"</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Products Tab -->
+    <div class="tab-pane fade" id="products" role="tabpanel">
+        {% if products %}
+        <div class="row">
+            {% for product in products %}
+                <div class="col-md-3 mb-4">
+                    <div class="card h-100">
+                        <img src="{{ url_for('static', filename='images/products/' + product.image) }}" class="card-img-top" alt="{{ product.ProductName }}">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ product.ProductName }}</h5>
+                            <p class="card-text">{{ product.CategoryName }}</p>
+                            <p class="card-text text-primary fw-bold">${{ product.Price }}</p>
+                        </div>
+                        <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                            <a href="{{ url_for('product.detail', product_id=product.ProductID) }}" class="btn btn-outline-primary">View</a>
+                            <button class="btn btn-primary" onclick="addToCart({{ product.ProductID }}, 'product')">
+                                <i class="bi bi-cart-plus"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <p>No products found matching "{{ query }}"</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function addToCart(itemId, itemType) {
+        fetch('/cart/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id: itemId,
+                type: itemType,
+                quantity: 1
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success toast
+                const toastHTML = `
+                    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+                        <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true">
+                            <div class="toast-header bg-success text-white">
+                                <strong class="me-auto">Success</strong>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                            </div>
+                            <div class="toast-body">
+                                Item added to cart successfully!
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Create toast element
+                const toastElement = document.createElement('div');
+                toastElement.innerHTML = toastHTML;
+                document.body.appendChild(toastElement.firstChild);
+                
+                // Auto-remove after 3 seconds
+                setTimeout(() => {
+                    const toast = document.querySelector('.toast');
+                    if (toast) {
+                        toast.parentNode.remove();
+                    }
+                }, 3000);
+                
+                // Refresh the page after a brief delay to update cart count
+                // This can be optimized with client-side JavaScript
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+            }
+        })
+        .catch(error => {
+            console.error('Error adding to cart:', error);
+        });
+    }
+</script>
+{% endblock %}
